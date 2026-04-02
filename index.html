@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1a1a2e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="幸运数字">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>幸运数字</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      min-height: 100vh; min-height: 100dvh;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 40%, #0f3460 100%);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+      overflow: hidden;
+    }
+    .bg-particles { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+    .particle { position: absolute; border-radius: 50%; background: rgba(255,255,255,0.08); animation: float linear infinite; }
+    @keyframes float {
+      0%   { transform: translateY(100vh) scale(0); opacity: 0; }
+      10%  { opacity: 1; } 90% { opacity: 1; }
+      100% { transform: translateY(-100px) scale(1); opacity: 0; }
+    }
+    .container { position: relative; z-index: 1; text-align: center; padding: 16px; width: 100%; }
+    .card {
+      background: rgba(255,255,255,0.07); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.15); border-radius: 32px;
+      padding: clamp(32px,6vw,50px) clamp(24px,8vw,60px) clamp(28px,5vw,45px);
+      width: min(360px,100%); margin: 0 auto;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1);
+    }
+    .title { font-size: clamp(12px,3.5vw,15px); letter-spacing: 4px; color: rgba(255,255,255,0.5); text-transform: uppercase; margin-bottom: clamp(28px,5vw,40px); }
+    .number-wrapper { position: relative; width: clamp(140px,45vw,180px); height: clamp(140px,45vw,180px); margin: 0 auto clamp(28px,5vw,40px); }
+    .number-ring {
+      position: absolute; inset: 0; border-radius: 50%; border: 3px solid transparent;
+      background: linear-gradient(#1a1a2e,#1a1a2e) padding-box, conic-gradient(from 0deg,#e94560,#f5a623,#7bed9f,#70a1ff,#e94560) border-box;
+      animation: spin 4s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .number-ring-2 { position: absolute; inset: 8px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.08); }
+    .number-display {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      font-size: clamp(60px,18vw,80px); font-weight: 900; color: #fff;
+      text-shadow: 0 0 30px rgba(255,255,255,0.4), 0 0 60px rgba(116,185,255,0.3);
+      user-select: none;
+    }
+    .number-display.rolling { animation: rollEffect 0.08s steps(1) infinite; }
+    @keyframes rollEffect {
+      0%   { color:#e94560; text-shadow:0 0 30px rgba(233,69,96,0.6); }
+      16%  { color:#f5a623; text-shadow:0 0 30px rgba(245,166,35,0.6); }
+      33%  { color:#7bed9f; text-shadow:0 0 30px rgba(123,237,159,0.6); }
+      50%  { color:#70a1ff; text-shadow:0 0 30px rgba(112,161,255,0.6); }
+      66%  { color:#ff6b9d; text-shadow:0 0 30px rgba(255,107,157,0.6); }
+      83%  { color:#ffd32a; text-shadow:0 0 30px rgba(255,211,42,0.6); }
+    }
+    .result-hint { font-size: clamp(12px,3.5vw,13px); color: rgba(255,255,255,0.4); height: 20px; margin-bottom: clamp(24px,5vw,36px); transition: all 0.3s; }
+    .result-hint.show { color: rgba(255,255,255,0.75); }
+    .shake-btn {
+      position: relative; width: 100%; height: clamp(52px,14vw,56px);
+      border: none; border-radius: 16px; font-size: clamp(15px,4.5vw,17px);
+      font-weight: 700; letter-spacing: 2px; cursor: pointer; overflow: hidden;
+      outline: none; touch-action: manipulation;
+      background: linear-gradient(135deg,#e94560,#c0392b); color: #fff;
+      box-shadow: 0 8px 25px rgba(233,69,96,0.45);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .shake-btn::before { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(255,255,255,0.2),transparent); opacity:0; transition:opacity 0.2s; }
+    .shake-btn:hover::before { opacity:1; }
+    .shake-btn:active { transform: scale(0.97); }
+    .shake-btn:disabled { background:linear-gradient(135deg,#555,#444); box-shadow:none; cursor:not-allowed; transform:none; }
+    .shake-btn.shaking { animation: btnShake 0.4s ease; }
+    @keyframes btnShake {
+      0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px) rotate(-1deg)}
+      40%{transform:translateX(6px) rotate(1deg)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)}
+    }
+    .counter { margin-top: clamp(20px,4vw,28px); display:flex; align-items:center; justify-content:center; gap:10px; }
+    .counter-label { font-size:13px; color:rgba(255,255,255,0.4); }
+    .dots { display:flex; gap:8px; }
+    .dot { width:12px; height:12px; border-radius:50%; background:rgba(255,255,255,0.15); border:1.5px solid rgba(255,255,255,0.2); transition:all 0.35s cubic-bezier(0.34,1.56,0.64,1); }
+    .dot.used { background:#e94560; border-color:#e94560; box-shadow:0 0 10px rgba(233,69,96,0.6); transform:scale(1.2); }
+    .counter-text { font-size:12px; color:rgba(255,255,255,0.3); }
+    .limit-msg { display:none; margin-top:18px; padding:12px 18px; background:rgba(233,69,96,0.12); border:1px solid rgba(233,69,96,0.3); border-radius:12px; font-size:clamp(12px,3.5vw,13px); color:rgba(255,120,120,0.9); line-height:1.6; }
+    .limit-msg.show { display:block; }
+    .reset-time { margin-top:4px; font-size:11px; color:rgba(255,255,255,0.25); }
+    .history { margin-top:clamp(16px,4vw,22px); }
+    .history-label { font-size:11px; color:rgba(255,255,255,0.25); letter-spacing:1px; margin-bottom:8px; }
+    .history-nums { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; }
+    .history-num { width:36px; height:36px; border-radius:10px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:700; color:rgba(255,255,255,0.7); animation:popIn 0.3s cubic-bezier(0.34,1.56,0.64,1); }
+    @keyframes popIn { from{transform:scale(0);opacity:0} to{transform:scale(1);opacity:1} }
+    .shake-tip { margin-top:12px; font-size:11px; color:rgba(255,255,255,0.2); }
+    .burst-container { position:fixed; inset:0; pointer-events:none; z-index:100; }
+    .burst-particle { position:absolute; width:8px; height:8px; border-radius:50%; animation:burst 0.8s ease-out forwards; }
+    @keyframes burst { 0%{transform:translate(0,0) scale(1);opacity:1} 100%{transform:translate(var(--tx),var(--ty)) scale(0);opacity:0} }
+  </style>
+</head>
+<body>
+<div class="bg-particles" id="bgParticles"></div>
+<div class="burst-container" id="burstContainer"></div>
+
+<div class="container">
+  <div class="card">
+    <div class="title">✦ 幸运数字 ✦</div>
+    <div class="number-wrapper">
+      <div class="number-ring"></div>
+      <div class="number-ring-2"></div>
+      <div class="number-display" id="numDisplay">?</div>
+    </div>
+    <div class="result-hint" id="resultHint">点击下方按钮开始摇号</div>
+    <button class="shake-btn" id="shakeBtn">🎲 摇 一 摇</button>
+    <div class="counter">
+      <span class="counter-label">今日</span>
+      <div class="dots">
+        <div class="dot" id="dot1"></div>
+        <div class="dot" id="dot2"></div>
+        <div class="dot" id="dot3"></div>
+      </div>
+      <span class="counter-text" id="counterText">0 / 3</span>
+    </div>
+    <div class="limit-msg" id="limitMsg">今日次数已用完 😴<br><div class="reset-time" id="resetTime"></div></div>
+    <div class="history">
+      <div class="history-label" id="historyLabel"></div>
+      <div class="history-nums" id="historyNums"></div>
+    </div>
+    <div class="shake-tip" id="shakeTip"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const STORAGE_KEY='lucky_number_data', MAX_COUNT=3;
+  const todayStr=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+  const loadData=()=>{try{const r=localStorage.getItem(STORAGE_KEY);if(r){const o=JSON.parse(r);if(o.date===todayStr())return o;}}catch(e){}return{date:todayStr(),count:0,history:[]};};
+  const saveData=d=>localStorage.setItem(STORAGE_KEY,JSON.stringify(d));
+  const timeUntilMidnight=()=>{const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),diff=m-n;return`${Math.floor(diff/3600000)}小时${Math.floor((diff%3600000)/60000)}分钟后重置`;};
+
+  function updateUI(data){
+    const count=data.count;
+    [1,2,3].forEach(i=>document.getElementById('dot'+i).classList.toggle('used',i<=count));
+    document.getElementById('counterText').textContent=`${count} / ${MAX_COUNT}`;
+    const btn=document.getElementById('shakeBtn'),lm=document.getElementById('limitMsg');
+    if(count>=MAX_COUNT){btn.disabled=true;lm.classList.add('show');document.getElementById('resetTime').textContent=timeUntilMidnight();}
+    else{btn.disabled=false;lm.classList.remove('show');}
+    const hn=document.getElementById('historyNums'),hl=document.getElementById('historyLabel');
+    if(data.history.length>0){hl.textContent='今日摇号结果';hn.innerHTML='';data.history.forEach(n=>{const e=document.createElement('div');e.className='history-num';e.textContent=n;hn.appendChild(e);});}
+    else{hl.textContent='';hn.innerHTML='';}
+  }
+
+  let isRolling=false;
+  function doShake(){
+    if(isRolling)return;
+    const data=loadData();
+    if(data.count>=MAX_COUNT)return;
+    if(navigator.vibrate)navigator.vibrate([30,20,30]);
+    isRolling=true;
+    const btn=document.getElementById('shakeBtn'),nd=document.getElementById('numDisplay'),rh=document.getElementById('resultHint');
+    btn.disabled=true;btn.classList.add('shaking');nd.classList.add('rolling');rh.classList.remove('show');rh.textContent='摇号中...';
+    let rollCount=0;
+    const interval=setInterval(()=>{
+      nd.textContent=Math.floor(Math.random()*10)+1;
+      rollCount++;
+      if(rollCount>=18){
+        clearInterval(interval);
+        const result=Math.floor(Math.random()*10)+1;
+        nd.textContent=result;nd.classList.remove('rolling');
+        data.count++;data.history.push(result);saveData(data);
+        spawnBurst();
+        if(navigator.vibrate)navigator.vibrate(100);
+        const hints=['运气不错！','就是这个数！','今日幸运数字！','命中注定！','看看有没有用～'];
+        rh.textContent=hints[Math.floor(Math.random()*hints.length)];rh.classList.add('show');
+        btn.classList.remove('shaking');isRolling=false;
+        updateUI(data);
+      }
+    },75);
+  }
+
+  function spawnBurst(){
+    const c=document.getElementById('burstContainer');
+    const colors=['#e94560','#f5a623','#7bed9f','#70a1ff','#ff6b9d','#ffd32a','#fff'];
+    const cx=window.innerWidth/2,cy=window.innerHeight/2-40;
+    for(let i=0;i<20;i++){
+      const el=document.createElement('div');el.className='burst-particle';
+      const angle=Math.PI*2*i/20+Math.random()*0.5,dist=60+Math.random()*100;
+      el.style.cssText=`left:${cx-4}px;top:${cy-4}px;background:${colors[i%colors.length]};--tx:${Math.cos(angle)*dist}px;--ty:${Math.sin(angle)*dist}px;animation-duration:${0.5+Math.random()*0.4}s;`;
+      c.appendChild(el);setTimeout(()=>el.remove(),1200);
+    }
+  }
+
+  function initParticles(){const c=document.getElementById('bgParticles');for(let i=0;i<15;i++){const p=document.createElement('div');p.className='particle';const s=4+Math.random()*10;p.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}%;animation-duration:${8+Math.random()*12}s;animation-delay:${-Math.random()*20}s;`;c.appendChild(p);}}
+
+  document.getElementById('shakeBtn').addEventListener('click',doShake);
+
+  // 摇一摇
+  let lastShake=0;
+  function handleMotion(e){
+    const a=e.accelerationIncludingGravity;
+    if(!a)return;
+    const mag=Math.sqrt(a.x**2+a.y**2+a.z**2);
+    const now=Date.now();
+    if(mag>15&&now-lastShake>1200){lastShake=now;doShake();}
+  }
+  function enableShake(){
+    if(typeof DeviceMotionEvent==='undefined')return;
+    if(typeof DeviceMotionEvent.requestPermission==='function'){
+      document.getElementById('shakeBtn').addEventListener('click',function onFirst(){try{DeviceMotionEvent.requestPermission().then(p=>{if(p==='granted'){window.addEventListener('devicemotion',handleMotion);document.getElementById('shakeTip').textContent='📱 也可以摇一摇手机';}}).catch(()=>{});}catch(e){}this.removeEventListener('click',onFirst);},{once:true});
+    }else{window.addEventListener('devicemotion',handleMotion);document.getElementById('shakeTip').textContent='📱 也可以摇一摇手机';}
+  }
+
+  initParticles();enableShake();
+  const initData=loadData();updateUI(initData);
+  if(initData.count<MAX_COUNT)document.getElementById('resultHint').textContent=initData.count===0?'点击下方按钮开始摇号':`还剩${MAX_COUNT-initData.count}次机会`;
+})();
+</script>
+</body>
+</html>
